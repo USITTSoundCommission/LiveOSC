@@ -1,0 +1,36 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "LiveOSC",
+	"Description": "No-code OSC IN/OUT for theatre designers. Bind Details-panel properties to OSC with customizable addresses, bundling, range mapping, and on-change transmission.",
+	"Category": "Live Design",
+	"CreatedBy": "",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"EnabledByDefault": false,
+	"CanContainContent": false,
+	"IsBetaVersion": true,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Plugins": [
+		{
+			"Name": "OSC",
+			"Enabled": true
+		}
+	],
+	"Modules": [
+		{
+			"Name": "LiveOSC",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "LiveOSCEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	]
+}
