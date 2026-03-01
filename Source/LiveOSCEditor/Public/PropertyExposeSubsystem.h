@@ -6,10 +6,15 @@
 #include "EditorSubsystem.h"
 #include "PropertyExposeSubsystem.generated.h"
 
-/** Key for uniquely identifying an exposed property (owner + path). */
+/**
+ * Unique key identifying a single exposed property entry.
+ * Composed of the owner object's path-name and the dot-separated property path.
+ */
 struct FPropertyExposeKey
 {
+	/** PathName of the owning UObject (from UObject::GetPathName()). */
 	FString OwnerPath;
+	/** Dot-separated property path relative to the owner (e.g. "LightComponent0.Intensity"). */
 	FString PropertyPath;
 
 	bool operator==(const FPropertyExposeKey& Other) const
@@ -24,8 +29,15 @@ struct FPropertyExposeKey
 };
 
 /**
- * Editor subsystem that stores which properties are "exposed" in the Details Panel.
- * Used by the Property Exposure UI to show toggle icons. Completely isolated from Remote Control.
+ * UPropertyExposeSubsystem
+ *
+ * Editor subsystem that tracks which actor properties are currently "exposed"
+ * to LiveOSC via the Details panel.  The exposure state is session-only —
+ * it is not serialized or persisted between editor sessions.
+ *
+ * Used by the property row extension in FLiveOSCEditorModule to decide
+ * whether to show the eye-filled or eye-outline icon next to a property row.
+ * Completely independent of Unreal's Remote Control system.
  */
 UCLASS()
 class LIVEOSCEDITOR_API UPropertyExposeSubsystem : public UEditorSubsystem
@@ -33,29 +45,30 @@ class LIVEOSCEDITOR_API UPropertyExposeSubsystem : public UEditorSubsystem
 	GENERATED_BODY()
 
 public:
-	/** Returns true if the given property on the owner is exposed. */
+	/** Returns true if the given property on Owner is currently exposed. */
 	UFUNCTION(BlueprintCallable, Category = "Property Exposure")
 	bool IsPropertyExposed(UObject* Owner, const FString& PropertyPath) const;
 
-	/** Adds the property to the exposed set. */
+	/** Add the property to the exposed set. No-op if already exposed. */
 	UFUNCTION(BlueprintCallable, Category = "Property Exposure")
 	void AddExposedProperty(UObject* Owner, const FString& PropertyPath);
 
-	/** Removes the property from the exposed set. */
+	/** Remove the property from the exposed set. No-op if not exposed. */
 	UFUNCTION(BlueprintCallable, Category = "Property Exposure")
 	void RemoveExposedProperty(UObject* Owner, const FString& PropertyPath);
 
-	/** Removes by key (useful when owner may no longer be valid). */
+	/** Remove by key directly. Useful when the owner object may no longer be valid. */
 	void RemoveExposedPropertyByKey(const FPropertyExposeKey& Key);
 
-	/** Toggles the exposure state of the property. */
+	/** Toggle the exposure state of the property (add if absent, remove if present). */
 	UFUNCTION(BlueprintCallable, Category = "Property Exposure")
 	void TogglePropertyExposure(UObject* Owner, const FString& PropertyPath);
 
-	/** Returns all exposed (OwnerPath, PropertyPath) pairs for enumeration. */
+	/** Enumerate all currently exposed (OwnerPath, PropertyPath) pairs into OutKeys. */
 	void GetAllExposedEntries(TArray<FPropertyExposeKey>& OutKeys) const;
 
 private:
+	/** Build a FPropertyExposeKey from a live UObject pointer and path string. */
 	FPropertyExposeKey MakeKey(UObject* Owner, const FString& PropertyPath) const;
 
 	/** Session-only set of exposed (OwnerPath, PropertyPath) pairs. Not serialized. */

@@ -1,164 +1,256 @@
 # LiveOSC
 
-No-code OSC IN/OUT for theatre designers. Bind Details-panel properties to OSC with customizable addresses, bundling, range mapping, and on-change transmission.
+No-code OSC IN/OUT for Unreal Engine. Bind any Details-panel property to an
+OSC address with customizable addresses, range mapping, interval-based or
+on-change transmission, and multi-message bundling — without writing a line
+of Blueprint or C++.
 
-## Build Instructions
-
-### Requirements
-
-- Unreal Engine 5.7 (or compatible)
-- Visual Studio 2022 (Windows)
-- Project must have the **OSC** plugin enabled
-
-### Building from Source
-
-1. **Open the project** in Unreal Editor (double-click `USITT_OSC_Demo.uproject` or your project's `.uproject` file).
-
-2. **Enable the plugin** (if not already):
-   - Edit → Plugins
-   - Search for "LiveOSC"
-   - Enable the checkbox
-   - Restart the editor if prompted
-
-3. **Build from command line** (optional):
-
-   ```batch
-   "C:\Program Files\Epic Games\UE_5.7\Engine\Build\BatchFiles\Build.bat" USITT_OSC_DemoEditor Win64 Development "C:\path\to\YourProject.uproject" -WaitMutex
-   ```
-
-   Replace the UE path and project path with your installation. For the demo project:
-
-   ```batch
-   "C:\Program Files\Epic Games\UE_5.7\Engine\Build\BatchFiles\Build.bat" USITT_OSC_DemoEditor Win64 Development "C:\dev\USITT_OSC_Demo\USITT_OSC_Demo.uproject" -WaitMutex
-   ```
-
-4. **Rebuild from inside the editor**: File → Refresh Visual Studio Project, then build from your IDE or use the editor’s Compile button.
+Developed for the USITT Sound Commission as a tool for theatre designers who
+need to send and receive OSC messages to/from lighting consoles, audio systems,
+and other show-control devices.
 
 ---
 
-## Current Status
+## Requirements
 
-| Aspect | Status |
-|--------|--------|
-| **Version** | 1.0 (Beta) |
-| **UE Compatibility** | 5.7 |
-| **OSC Library** | Unreal built-in OSC plugin |
-
-### Implemented
-
-- **Receive (RX)**: OSC messages → actor/component properties
-- **Transmit (TX)**: Actor/component properties → OSC messages
-- **Property types**: Light, Transform, Audio, Post Process, MPC, Generic (float/numeric)
-- **Range mapping**: In/Out min/max with optional clamp (when mapping enabled)
-- **Transmit options**: Interval-based or on-change only
-- **Bundling**: Multi-message bundles and multi-arg (single address, multiple floats)
-- **Editor panel**: Slate UI for connection, bindings, and output preview
-- **Property picker**: Add bindings from Details panel context menu (“Expose to LiveOSC”)
-- **Editor/PIE support**: Transmit driven in editor (no PIE) via `FTickableEditorObject`; in PIE, `TransmitterComponent` ticks
-
-### Notes
-
-- Message log removed from the UI (output preview retained)
-- Actor resolution fixed for PIE (uses correct world; falls back to `CachedActorLabel`)
-- Range map clamping applies only when mapping is enabled
-- `RootComponent` supported in generic property paths
+| Requirement | Version |
+|-------------|---------|
+| Unreal Engine | 5.4 or newer |
+| Visual Studio | 2022 (Windows) |
+| UE Plugin | **OSC** (built-in, must be enabled in your project) |
 
 ---
 
-## Code Breakdown
+## Quick Start
+
+1. **Copy the plugin** into your project's `Plugins/` folder.
+
+2. **Enable the plugin** in the editor:
+   Edit → Plugins → search "LiveOSC" → enable → restart.
+
+3. **Open the LiveOSC panel**:
+   Window → LiveOSC  (or use the toolbar button if registered).
+
+4. **Configure connection**:
+   - *Listen* — IP and port the OSC server will receive on (default `0.0.0.0:8000`).
+   - *Send* — IP and port to transmit to (default `127.0.0.1:9000`).
+   - Click **Start Listening** and **Connect**.
+
+5. **Add bindings**:
+   - Right-click any float property in the Details panel → **Expose to LiveOSC**
+     to add it as an incoming (RX) or outgoing (TX) binding.
+   - Or click **+ Add blank** in the panel and fill in the fields manually.
+
+6. **Check the OSC Address Index** at the bottom of the panel for a live
+   reference of every active address, direction, and range mapping.
+
+---
+
+## Building from Source
+
+```batch
+"C:\Program Files\Epic Games\UE_5.7\Engine\Build\BatchFiles\Build.bat" ^
+    YourProjectEditor Win64 Development ^
+    "C:\path\to\YourProject.uproject" -WaitMutex
+```
+
+Adjust the UE path and target name to match your installation.
+
+---
+
+## Feature Overview
+
+### Receive (OSC → Actor)
+
+Incoming OSC messages are matched by address to a **Receive Binding** and the
+float value is applied to the target actor's property.  An optional range map
+remaps the incoming value before application.
+
+Supported property types:
+- Light: Intensity, Color (R/G/B), Temperature
+- Transform: Location (X/Y/Z), Rotation (Pitch/Yaw/Roll), Scale (X/Y/Z)
+- Audio: Volume, Pitch
+- Post Process: Bloom Intensity, Exposure Compensation, Vignette, Motion Blur
+- Material Parameter Collection: Scalar, Vector (R/G/B/A)
+- Generic: any float-compatible property via dot-separated path
+
+### Transmit (Actor → OSC)
+
+Outgoing bindings read actor properties and send them as OSC messages.
+Each binding can be configured with:
+
+| Option | Description |
+|--------|-------------|
+| **Interval** | Minimum seconds between sends (0 = every frame) |
+| **On Change Only** | Only send when the value has changed |
+| **Bundle Group** | Name to group bindings into one OSC bundle or multi-arg message |
+| **Range Map** | Remap the property value before sending |
+
+### Range Mapping
+
+Each binding (RX and TX) has an optional `FLiveOSCRangeMap`:
+
+```
+Input value → [InMin, InMax]  →  linear remap  →  [OutMin, OutMax]  →  optional clamp
+```
+
+When disabled, the raw value is passed through unchanged.
+
+### Bundling
+
+Transmit bindings with the same **Bundle Group** name are sent together:
+
+- **Multi-Message Bundle** — one OSC bundle packet containing one message per binding.
+- **Multi-Arg** — one OSC message with the address from `FLiveOSCTransmitBundleConfig.CustomAddress`
+  and all values as separate float arguments.
+
+### Generic Property Paths
+
+Set `TargetProperty = GenericProperty` and provide a dot-separated `PropertyPath`
+such as `RootComponent.RelativeLocation.X`.  The resolver walks component
+chains and struct fields using UE's reflection system.
+
+Right-clicking a Details panel property and choosing
+**Expose to LiveOSC** automatically builds this path for you, including
+auto-splitting struct types (FVector, FRotator, FLinearColor) into their
+float sub-components.
+
+---
+
+## Editor Panel
+
+The **LiveOSC** panel (Window → LiveOSC) is divided into sections:
+
+| Section | Purpose |
+|---------|---------|
+| **Header** | Live server / client connection status |
+| **Connection** | Listen IP/port, send IP/port, connect/disconnect buttons |
+| **Exposed Properties** | Properties marked via the Details panel context menu |
+| **Incoming Bindings** | Receive (OSC → Actor) binding list |
+| **Outgoing Bindings** | Transmit (Actor → OSC) binding list |
+| **OSC Address Index** | Static reference table: every active address, direction (IN/OUT), type, and range info |
+
+Changes to bindings are saved with the level (`MarkPackageDirty`).
+
+---
+
+## Architecture
 
 ### Module Layout
 
 ```
 Plugins/LiveOSC/
-├── LiveOSC.uplugin              # Plugin descriptor
+├── LiveOSC.uplugin
 ├── README.md
+├── Docs/
+│   └── LightTypeSupport.md
 └── Source/
-    ├── LiveOSC/                 # Runtime module
+    ├── LiveOSC/                 # Runtime module (game + editor)
     │   ├── LiveOSC.Build.cs
-    │   ├── Public/
-    │   │   ├── LiveOSCActorUtils.h
-    │   │   ├── LiveOSCBlueprintLibrary.h
-    │   │   ├── LiveOSCClientComponent.h
-    │   │   ├── LiveOSCManagerActor.h
-    │   │   ├── LiveOSCDispatcher.h
-    │   │   ├── LiveOSCPropertyResolver.h
-    │   │   ├── LiveOSCServerComponent.h
-    │   │   ├── LiveOSCTransmitter.h
-    │   │   └── LiveOSCTypes.h
-    │   └── Private/
-    │       └── (matching .cpp files)
+    │   └── Public/
+    │       ├── LiveOSCActorUtils.h        — LiveOSC_GetActorLabel() helper
+    │       ├── LiveOSCBlueprintLibrary.h  — GetLiveOSCManager() Blueprint node
+    │       ├── LiveOSCClientComponent.h   — Sends OSC UDP packets
+    │       ├── LiveOSCDispatcher.h        — Routes RX messages to actor properties
+    │       ├── LiveOSCManagerActor.h      — Central coordinator actor
+    │       ├── LiveOSCPropertyResolver.h  — Dot-path float property read/write
+    │       ├── LiveOSCServerComponent.h   — Receives OSC UDP packets
+    │       ├── LiveOSCTransmitter.h       — Reads actor properties, sends TX
+    │       └── LiveOSCTypes.h             — All shared data types and structs
     └── LiveOSCEditor/           # Editor-only module
         ├── LiveOSCEditor.Build.cs
-        ├── Public/
-        │   ├── LiveOSCEditorModule.h
-        │   ├── PropertyExposeSubsystem.h
-        │   └── UI/
-        │       ├── LiveOSCPanelWidget.h
-        │       ├── LiveOSCPropertyPickerTypes.h
-        │       └── SPropertyPickerPopup.h
-        └── Private/
-            └── (matching .cpp files, plus UI/SLiveOSCPanel)
+        └── Public/
+            ├── LiveOSCEditorModule.h      — Tab, row extension, editor tickable
+            ├── PropertyExposeSubsystem.h  — Tracks which properties are exposed
+            └── UI/
+                ├── LiveOSCPanelWidget.h        — UMG widget version of the panel
+                ├── LiveOSCPropertyPickerTypes.h — FLiveOSCPropertyCandidate
+                └── SPropertyPickerPopup.h      — Actor/property picker popup
 ```
 
-### Runtime Module (LiveOSC)
+### Runtime Components
 
-| File | Role |
-|------|------|
-| **LiveOSCManagerActor** | Central actor; owns Server, Client, Dispatcher, Transmitter. Holds Receive/Transmit bindings and config. |
-| **LiveOSCServerComponent** | Receives OSC via Unreal OSC; forwards to Manager → Dispatcher |
-| **LiveOSCClientComponent** | Sends OSC via Unreal OSC (`UOSCClient`, `UOSCManager`) |
-| **LiveOSCDispatcher** | Maps incoming OSC addresses to Receive bindings; applies values to actors (light, transform, audio, MPC, post process, generic) |
-| **LiveOSCTransmitter** | Reads properties from Transmit bindings; sends via Client. Supports intervals and on-change. |
-| **LiveOSCPropertyResolver** | Resolves generic property paths (`ComponentName.Property.SubProperty`) including `RootComponent` |
-| **LiveOSCTypes** | `FLiveOSCRangeMap`, `FLiveOSCReceiveBinding`, `FLiveOSCTransmitBinding`, config structs |
-| **LiveOSCBlueprintLibrary** | Blueprint helpers |
-| **LiveOSCActorUtils** | `LiveOSC_GetActorLabel()` for editor/runtime |
-
-### Editor Module (LiveOSCEditor)
-
-| File | Role |
-|------|------|
-| **LiveOSCEditorModule** | Registers LiveOSC tab, property row context menu, `FLiveOSCEditorTransmitTickable` (drives transmit in editor when not in PIE) |
-| **SLiveOSCPanel** | Slate panel: connection, exposed list, incoming/outgoing bindings, output preview |
-| **LiveOSCPanelWidget** | UMG widget version of the panel |
-| **PropertyExposeSubsystem** | Tracks which properties are exposed for LiveOSC |
-| **LiveOSCEditorModule (property row)** | “Expose to LiveOSC” / “Unexpose” on Details rows |
-| **SPropertyPickerPopup** | Popup to pick actors/properties for bindings |
-| **LiveOSCPropertyPickerTypes** | `FLiveOSCPropertyCandidate`, conversion to bindings |
+| Class | Role |
+|-------|------|
+| `ALiveOSCManagerActor` | Owns all components; holds all binding arrays; entry point for Blueprint |
+| `ULiveOSCServerComponent` | Wraps `UOSCServer`; fires `OnMessageReceived` for each incoming float message |
+| `ULiveOSCClientComponent` | Wraps `UOSCClient`; exposes typed send helpers (float, color, string, bundle) |
+| `ULiveOSCDispatcher` | O(1) address-index lookup → apply value to actor (light/transform/audio/MPC/PP/generic) |
+| `ULiveOSCTransmitter` | Per-binding interval timer → read property → range-map → send via Client |
+| `LiveOSCPropertyResolver` | Walks UE reflection to get/set any float-compatible property by dot path |
+| `FLiveOSCTypes` | `FLiveOSCRangeMap`, `FLiveOSCReceiveBinding`, `FLiveOSCTransmitBinding`, config structs |
 
 ### Data Flow
 
-**Receive (OSC → Actor):**
+**Receive (OSC → Actor)**
 
 ```
-UDP → UOSCServer → OnOscMessageReceived → Manager::OnOSCMessageReceived
-  → Dispatcher::Dispatch(address, value)
-  → AddressIndex lookup → Receive binding
-  → RangeMap.Apply(value)
-  → ApplyToActor (Light/Transform/Audio/MPC/PostProcess/GenericProperty)
+UDP packet
+  → UOSCServer
+  → ULiveOSCServerComponent::HandleOSCMessage   (extract first float arg)
+  → OnMessageReceived delegate
+  → ALiveOSCManagerActor::OnOSCMessageReceived
+  → ULiveOSCDispatcher::Dispatch
+      → AddressIndex lookup (O(1))
+      → FLiveOSCRangeMap::Apply
+      → ApplyToActor  (light / transform / audio / MPC / post-process / generic)
 ```
 
-**Transmit (Actor → OSC):**
+**Transmit (Actor → OSC)**
 
 ```
-Editor: FLiveOSCEditorTransmitTickable::Tick
-  → Manager::ProcessOutgoingTransmit
-PIE:    TransmitterComponent::TickComponent
-  → ProcessFrame
-  → ReadPropertyValue (per binding)
-  → OutRangeMap.Apply
-  → ClientComponent::SendFloat / SendBundle / SendMultiArg
-  → UOSCClient::SendOSCMessage / SendOSCBundle
+Editor (no PIE):   FLiveOSCEditorTransmitTickable::Tick
+PIE / Game:        ULiveOSCTransmitter::TickComponent
+  → ALiveOSCManagerActor::ProcessOutgoingTransmit
+  → ULiveOSCTransmitter::ProcessFrame
+      → per binding: interval check → ReadPropertyValue → FLiveOSCRangeMap::Apply
+      → ULiveOSCClientComponent::SendFloat / SendBundle / SendMultiArg
+      → UOSCClient::SendOSCMessage / SendOSCBundle
 ```
 
-**Actor resolution (Transmitter & Dispatcher):**
+**Actor resolution (Transmitter & Dispatcher)**
 
-1. Use `TargetActor.Get()` only if actor is in the current `GetWorld()`.
-2. Otherwise search by `CachedActorLabel` in the current world.
-3. Prevents reading from the wrong world (e.g. editor vs PIE).
+1. `TargetActor.Get()` if the soft pointer resolves in the current `GetWorld()`.
+2. Otherwise search all actors in the current world by `CachedActorLabel`.
+3. Returns `nullptr` (and skips transmission) if neither resolves — prevents
+   reading from the wrong world (editor vs PIE).
 
-### Dependencies
+### UE Version Compatibility
 
-- **LiveOSC**: Core, CoreUObject, Engine, UMG, **OSC**, PropertyPath, Slate, SlateCore, InputCore
-- **LiveOSCEditor**: LiveOSC, EditorSubsystem, PropertyEditor, UnrealEd, Bluility, LevelEditor, EditorFramework, **OSC**, WorkspaceMenuStructure, ToolMenus
+| Feature | Min Version |
+|---------|-------------|
+| Plugin API | UE 5.4 |
+| `TObjectPtr` | UE 5.0 |
+| `EAllowShrinking` | UE 5.5 (guarded with `#if ENGINE_MINOR_VERSION >= 5`) |
+
+### Module Dependencies
+
+```
+LiveOSC (runtime):
+    Core, CoreUObject, Engine, UMG, OSC, PropertyPath, Slate, SlateCore, InputCore
+
+LiveOSCEditor (editor-only):
+    LiveOSC, EditorSubsystem, PropertyEditor, UnrealEd, Blutility,
+    LevelEditor, EditorFramework, OSC, WorkspaceMenuStructure, ToolMenus
+```
+
+---
+
+## Blueprint API
+
+| Node | Description |
+|------|-------------|
+| `GetLiveOSCManager` | Find or spawn the ALiveOSCManagerActor in the current world |
+| `StartServer` / `StopServer` | Start/stop the OSC receive server |
+| `ConnectClient` / `DisconnectClient` | Open/close the OSC send socket |
+| `IsServerActive` / `IsClientActive` | Query connection state |
+| `RebuildAddressCache` | Refresh address index after runtime binding changes |
+| `SendTestMessage` | Send a single float to an arbitrary OSC address |
+| `GetRecentLog` | Retrieve recent log entries |
+| `GetOutgoingPreviewData` | Snapshot of current transmit values for all bindings |
+
+---
+
+## License
+
+Copyright (c) LiveOSC Contributors. All Rights Reserved.
