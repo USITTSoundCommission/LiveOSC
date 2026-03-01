@@ -599,11 +599,11 @@ TSharedRef<SWidget> SLiveOSCPanel::CreateLogSection()
             SNew(SVerticalBox)
 
             + SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
-            [ MakeSectionHeader(TEXT("Output Preview")) ]
+            [ MakeSectionHeader(TEXT("OSC Address Index")) ]
 
             + SVerticalBox::Slot()
             .AutoHeight()
-            .MaxHeight(80.f)
+            .MaxHeight(220.f)
             [ SAssignNew(PreviewList, SScrollBox) ]
         ];
 }
@@ -1575,25 +1575,69 @@ void SLiveOSCPanel::RebuildPreviewList()
         return;
     }
 
-    TArray<FLiveOSCLogEntry> Preview = Manager->GetOutgoingPreviewData();
-    if (Preview.IsEmpty())
+    struct FEntry
     {
-        PreviewList->AddSlot()[ MakeTextRow(TEXT("No active outgoing bindings."), ColDim) ];
+        FString Address;
+        bool    bIsIn;
+        bool    bEnabled;
+        bool    bMapped;
+        float   InMin, InMax, OutMin, OutMax;
+        bool    bClamp;
+    };
+
+    TArray<FEntry> Entries;
+    Entries.Reserve(Manager->ReceiveBindings.Num() + Manager->TransmitBindings.Num());
+
+    for (const FLiveOSCReceiveBinding& B : Manager->ReceiveBindings)
+    {
+        FString Addr = B.GetResolvedAddress();
+        if (Addr.IsEmpty()) continue;
+        FEntry E;
+        E.Address  = MoveTemp(Addr);
+        E.bIsIn    = true;
+        E.bEnabled = B.bEnabled;
+        E.bMapped  = B.RangeMap.bEnabled;
+        E.InMin    = B.RangeMap.InMin;   E.InMax  = B.RangeMap.InMax;
+        E.OutMin   = B.RangeMap.OutMin;  E.OutMax = B.RangeMap.OutMax;
+        E.bClamp   = B.RangeMap.bClampOutput;
+        Entries.Add(MoveTemp(E));
+    }
+    for (const FLiveOSCTransmitBinding& B : Manager->TransmitBindings)
+    {
+        FString Addr = B.GetResolvedAddress();
+        if (Addr.IsEmpty()) continue;
+        FEntry E;
+        E.Address  = MoveTemp(Addr);
+        E.bIsIn    = false;
+        E.bEnabled = B.bEnabled;
+        E.bMapped  = B.OutRangeMap.bEnabled;
+        E.InMin    = B.OutRangeMap.InMin;   E.InMax  = B.OutRangeMap.InMax;
+        E.OutMin   = B.OutRangeMap.OutMin;  E.OutMax = B.OutRangeMap.OutMax;
+        E.bClamp   = B.OutRangeMap.bClampOutput;
+        Entries.Add(MoveTemp(E));
+    }
+
+    if (Entries.IsEmpty())
+    {
+        PreviewList->AddSlot()[ MakeTextRow(TEXT("No bindings configured."), ColDim) ];
         return;
     }
 
-    for (const FLiveOSCLogEntry& E : Preview)
+    Entries.Sort([](const FEntry& A, const FEntry& B) { return A.Address < B.Address; });
+
+    for (const FEntry& E : Entries)
     {
-        FString Row;
-        if (!E.RawValueStr.IsEmpty())
+        FString Range;
+        if (E.bMapped)
         {
-            Row = FString::Printf(TEXT("%s  |  raw: %s  \u2192  OSC: %s"), *E.Address, *E.RawValueStr, *E.ValueStr);
+            Range = FString::Printf(TEXT("   [%.4g \u2013 %.4g] \u2192 [%.4g \u2013 %.4g]%s"),
+                E.InMin, E.InMax, E.OutMin, E.OutMax,
+                E.bClamp ? TEXT("  clamp") : TEXT(""));
         }
-        else
-        {
-            Row = FString::Printf(TEXT("%s  \u2192  %s"), *E.Address, *E.ValueStr);
-        }
-        PreviewList->AddSlot()[ MakeTextRow(Row, FLinearColor(0.5f, 0.9f, 0.6f, 1.f)) ];
+        const TCHAR* Dir = E.bIsIn ? TEXT("IN ") : TEXT("OUT");
+        FString Row = FString::Printf(TEXT("%s  %s  float%s"), Dir, *E.Address, *Range);
+        FLinearColor Color = !E.bEnabled ? ColDim : (E.bIsIn ? ColRX : ColTX);
+        PreviewList->AddSlot()[ MakeTextRow(Row, Color) ];
     }
 }
 
