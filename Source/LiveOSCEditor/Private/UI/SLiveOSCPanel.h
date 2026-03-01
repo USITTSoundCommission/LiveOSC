@@ -65,7 +65,6 @@ private:
     // ── Binding management ────────────────────────────────────────────────
     FReply OnAddIncomingBindingClicked();
     FReply OnAddOutgoingBindingClicked();
-    FReply OnAutoDiscoverClicked();
 
     /** Open the property picker window for incoming or outgoing bindings */
     void OpenPropertyPicker(bool bIncoming);

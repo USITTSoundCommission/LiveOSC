@@ -157,14 +157,8 @@ protected:
     UPROPERTY(meta = (BindWidget))
     TObjectPtr<UButton> Btn_AddReceiveBinding;
 
-    /** Scans all level actors and auto-populates ReceiveBindings */
-    UPROPERTY(meta = (BindWidget))
-    TObjectPtr<UButton> Btn_AutoDiscover;
-
     UFUNCTION()
     void OnAddReceiveBindingClicked();
-    UFUNCTION()
-    void OnAutoDiscoverClicked();
 
     void RebuildReceiveList();
 

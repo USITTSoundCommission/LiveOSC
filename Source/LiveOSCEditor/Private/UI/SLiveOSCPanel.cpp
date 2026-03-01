@@ -511,15 +511,6 @@ TSharedRef<SWidget> SLiveOSCPanel::CreateIncomingSection()
                 .AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
                 [ MakeSectionHeader(TEXT("Incoming")) ]
 
-                + SHorizontalBox::Slot()
-                .AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 4.f, 0.f)
-                [
-                    SNew(SButton)
-                    .Text(LOCTEXT("AutoDiscover", "Auto-Discover"))
-                    .ToolTipText(LOCTEXT("AutoDiscoverTip", "Scan the level and add receive bindings for all lights, audio, and post-process volumes."))
-                    .OnClicked(this, &SLiveOSCPanel::OnAutoDiscoverClicked)
-                ]
-
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
                 [
                     SNew(SButton)
@@ -1698,7 +1689,6 @@ void SLiveOSCPanel::Tick(const FGeometry& AllottedGeometry, const double InCurre
     {
         TimeSinceLastRefresh = 0.0;
         UpdateConnectionStatus();
-        RebuildPreviewList();
     }
 }
 
@@ -1775,33 +1765,6 @@ FReply SLiveOSCPanel::OnAddOutgoingBindingClicked()
         Manager->MarkPackageDirty();
         RebuildOutgoingList();
     }
-    return FReply::Handled();
-}
-
-FReply SLiveOSCPanel::OnAutoDiscoverClicked()
-{
-    ALiveOSCManagerActor* Manager = GetManager();
-    if (!Manager) return FReply::Handled();
-
-    TArray<TSharedPtr<FLiveOSCPropertyCandidate>> Candidates = DiscoverExposedProperties();
-    int32 Added = 0;
-    for (const TSharedPtr<FLiveOSCPropertyCandidate>& C : Candidates)
-    {
-        if (!C.IsValid() || !C->TargetActor.IsValid()) continue;
-        FLiveOSCReceiveBinding B = C->ToReceiveBinding();
-        const FString NewAddr = B.GetResolvedAddress();
-        bool bExists = false;
-        for (const FLiveOSCReceiveBinding& Existing : Manager->ReceiveBindings)
-        {
-            if (Existing.GetResolvedAddress() == NewAddr) { bExists = true; break; }
-        }
-        if (!bExists) { Manager->ReceiveBindings.Add(B); ++Added; }
-    }
-
-    Manager->RebuildAddressCache();
-    Manager->MarkPackageDirty();
-    RebuildIncomingList();
-    UE_LOG(LogLiveOSCPanel, Log, TEXT("Auto-Discover: added %d receive bindings"), Added);
     return FReply::Handled();
 }
 

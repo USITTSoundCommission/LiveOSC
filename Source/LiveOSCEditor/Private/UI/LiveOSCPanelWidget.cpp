@@ -55,10 +55,6 @@ void ULiveOSCPanelWidget::NativeConstruct()
     if (Btn_AddReceiveBinding)
         Btn_AddReceiveBinding->OnClicked.AddDynamic(
             this, &ULiveOSCPanelWidget::OnAddReceiveBindingClicked);
-    if (Btn_AutoDiscover)
-        Btn_AutoDiscover->OnClicked.AddDynamic(
-            this, &ULiveOSCPanelWidget::OnAutoDiscoverClicked);
-
     // ── Log tab ──
     if (Btn_ClearLog)
         Btn_ClearLog->OnClicked.AddDynamic(this, &ULiveOSCPanelWidget::OnClearLogClicked);
@@ -284,97 +280,6 @@ void ULiveOSCPanelWidget::OnAddReceiveBindingClicked()
     Manager->ReceiveBindings.Add(NewBinding);
     Manager->RebuildAddressCache();
     RebuildReceiveList();
-}
-
-void ULiveOSCPanelWidget::OnAutoDiscoverClicked()
-{
-    ALiveOSCManagerActor* Manager = GetManager();
-    if (!Manager) return;
-
-    if (!GEditor) return;
-    UWorld* EditorWorld = GEditor->GetEditorWorldContext().World();
-    if (!EditorWorld) return;
-
-    int32 Added = 0;
-
-    // Helper to add a binding if an identical address doesn't already exist
-    auto AddIfNew = [&](FLiveOSCReceiveBinding& NewBinding)
-    {
-        const FString NewAddr = NewBinding.GetResolvedAddress();
-        for (const FLiveOSCReceiveBinding& Existing : Manager->ReceiveBindings)
-        {
-            if (Existing.GetResolvedAddress() == NewAddr) return;
-        }
-        Manager->ReceiveBindings.Add(NewBinding);
-        ++Added;
-    };
-
-    // Discover lights
-    for (TActorIterator<AActor> It(EditorWorld); It; ++It)
-    {
-        AActor* Actor = *It;
-        if (!IsValid(Actor)) continue;
-
-        // Light actors
-        if (Actor->FindComponentByClass<ULightComponent>())
-        {
-            const TArray<ELiveOSCTargetProperty> LightProps = {
-                ELiveOSCTargetProperty::LightIntensity,
-                ELiveOSCTargetProperty::LightColorR,
-                ELiveOSCTargetProperty::LightColorG,
-                ELiveOSCTargetProperty::LightColorB,
-                ELiveOSCTargetProperty::LightTemperature,
-            };
-            for (ELiveOSCTargetProperty Prop : LightProps)
-            {
-                FLiveOSCReceiveBinding B;
-                B.Label          = Actor->GetActorLabel() + TEXT(" / ") +
-                                   UEnum::GetDisplayValueAsText(Prop).ToString();
-                B.TargetActor    = Actor;
-                B.TargetProperty = Prop;
-                AddIfNew(B);
-            }
-        }
-
-        // Audio component actors
-        if (Actor->FindComponentByClass<UAudioComponent>())
-        {
-            for (ELiveOSCTargetProperty Prop : {
-                ELiveOSCTargetProperty::AudioVolume,
-                ELiveOSCTargetProperty::AudioPitch })
-            {
-                FLiveOSCReceiveBinding B;
-                B.Label          = Actor->GetActorLabel() + TEXT(" / ") +
-                                   UEnum::GetDisplayValueAsText(Prop).ToString();
-                B.TargetActor    = Actor;
-                B.TargetProperty = Prop;
-                AddIfNew(B);
-            }
-        }
-
-        // PostProcessVolume actors
-        if (APostProcessVolume* PPV = Cast<APostProcessVolume>(Actor))
-        {
-            for (ELiveOSCTargetProperty Prop : {
-                ELiveOSCTargetProperty::PPBloomIntensity,
-                ELiveOSCTargetProperty::PPExposureCompensation,
-                ELiveOSCTargetProperty::PPVignetteIntensity,
-                ELiveOSCTargetProperty::PPMotionBlurAmount })
-            {
-                FLiveOSCReceiveBinding B;
-                B.Label          = Actor->GetActorLabel() + TEXT(" / ") +
-                                   UEnum::GetDisplayValueAsText(Prop).ToString();
-                B.TargetActor    = Actor;
-                B.TargetProperty = Prop;
-                AddIfNew(B);
-            }
-        }
-    }
-
-    Manager->RebuildAddressCache();
-    RebuildReceiveList();
-
-    UE_LOG(LogLiveOSCPanel, Log, TEXT("Auto-Discover: added %d new receive bindings"), Added);
 }
 
 void ULiveOSCPanelWidget::RebuildReceiveList()
