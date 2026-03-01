@@ -1,4 +1,4 @@
-// Copyright (c) LiveOSC Contributors. All Rights Reserved.
+// Copyright (c) 2025 USITT Sound Commission. Licensed under the MIT License.
 
 #include "LiveOSCManagerActor.h"
 #include "LiveOSCActorUtils.h"
@@ -119,7 +119,11 @@ void ALiveOSCManagerActor::AppendLog(const FLiveOSCLogEntry& Entry)
 	MessageLog.Add(Entry);
 	if (MessageLog.Num() > MaxLogEntries)
 	{
+#if ENGINE_MINOR_VERSION >= 5
 		MessageLog.RemoveAt(0, MessageLog.Num() - MaxLogEntries, EAllowShrinking::No);
+#else
+		MessageLog.RemoveAt(0, MessageLog.Num() - MaxLogEntries, false);
+#endif
 	}
 }
 

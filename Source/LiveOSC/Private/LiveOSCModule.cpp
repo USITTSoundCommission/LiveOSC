@@ -1,4 +1,4 @@
-// Copyright (c) LiveOSC Contributors. All Rights Reserved.
+// Copyright (c) 2025 USITT Sound Commission. Licensed under the MIT License.
 
 #include "Modules/ModuleManager.h"
 

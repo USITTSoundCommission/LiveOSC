@@ -1,4 +1,4 @@
-# LiveOSC
+# LiveOSC [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 No-code OSC IN/OUT for Unreal Engine. Bind any Details-panel property to an
 OSC address with customizable addresses, range mapping, interval-based or
@@ -253,4 +253,6 @@ LiveOSCEditor (editor-only):
 
 ## License
 
-Copyright (c) LiveOSC Contributors. All Rights Reserved.
+MIT License — see [LICENSE](LICENSE) for full text.
+
+Copyright (c) 2025 USITT Sound Commission.
