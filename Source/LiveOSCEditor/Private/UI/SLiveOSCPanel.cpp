@@ -1836,14 +1836,17 @@ void SLiveOSCPanel::OnPropertiesAddedFromPicker(
 
 ALiveOSCManagerActor* SLiveOSCPanel::GetManager() const
 {
-    if (!CachedManager.IsValid() && GEditor)
+    if (!GEditor) return nullptr;
+    // In PIE, target the PIE-world manager so Disconnect/Stop affect the live session.
+    // In editor (non-PIE), target the editor-world manager which is saved with the level.
+    UWorld* ActiveWorld = GEditor->PlayWorld
+        ? GEditor->PlayWorld.Get()
+        : GEditor->GetEditorWorldContext().World();
+    if (!ActiveWorld || !IsValid(ActiveWorld)) return nullptr;
+    // Refresh cache whenever the active world changes (PIE start/stop).
+    if (!CachedManager.IsValid() || CachedManager->GetWorld() != ActiveWorld)
     {
-        UWorld* W = GEditor->GetEditorWorldContext().World();
-        if (W && IsValid(W))
-        {
-            CachedManager = TWeakObjectPtr<ALiveOSCManagerActor>(
-                ALiveOSCManagerActor::GetOrSpawnManager(W));
-        }
+        CachedManager = ALiveOSCManagerActor::GetOrSpawnManager(ActiveWorld);
     }
     return CachedManager.Get();
 }

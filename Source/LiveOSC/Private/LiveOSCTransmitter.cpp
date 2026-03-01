@@ -106,26 +106,32 @@ void ULiveOSCTransmitter::ProcessFrame(float DeltaTime)
 		const FString Address = B.GetResolvedAddress();
 		if (Address.IsEmpty()) continue;
 
-		// Interval mode: advance timer and bail early before reading the property (Bug 4 fix).
-		// Change-only mode must read first to know whether a change occurred.
-		if (!B.bTransmitOnlyOnChange)
+		// Advance the timer for both modes; bail early if the interval hasn't elapsed.
+		// For change-only, TransmitIntervalSeconds acts as a rate limit cap so a rapidly
+		// changing value can't flood the network at frame rate (e.g. physics, animation).
+		B.TimeSinceLastSend += DeltaTime;
+		const float Interval = FMath::Max(B.TransmitIntervalSeconds, 0.f);
+
+		if (B.bTransmitOnlyOnChange)
 		{
-			B.TimeSinceLastSend += DeltaTime;
-			const float Interval = FMath::Max(B.TransmitIntervalSeconds, 0.f);
+			// Rate-limited: sample at most once per interval
+			if (Interval > 0.f && B.TimeSinceLastSend < Interval) continue;
+			B.TimeSinceLastSend = 0.f;  // Reset every sample cycle (not just on send)
+		}
+		else
+		{
 			if (B.TimeSinceLastSend < Interval) continue;
 			B.TimeSinceLastSend = 0.f;
 		}
 
 		const float RawValue = ReadPropertyValue(B, i);
-		if (FMath::IsNaN(RawValue)) continue;  // Actor not found — skip (Bug 2 fix)
+		if (FMath::IsNaN(RawValue)) continue;  // Actor not found — skip
 		const float Value = B.OutRangeMap.Apply(RawValue);
 
 		if (B.bTransmitOnlyOnChange)
 		{
 			if (B.LastTransmittedValue > -1e29f && FMath::IsNearlyEqual(Value, B.LastTransmittedValue, ChangeEpsilon))
-			{
 				continue;
-			}
 		}
 
 		B.LastTransmittedValue = Value;
@@ -145,28 +151,47 @@ void ULiveOSCTransmitter::ProcessFrame(float DeltaTime)
 		const FLiveOSCTransmitBundleConfig* Config = BundleConfigs.Find(Pair.Key);
 		if (!Config) continue;
 
+		// Determine change-only flag without reading values first
+		bool bBundleChangeOnly = false;
+		for (int32 i : Pair.Value)
+			bBundleChangeOnly = bBundleChangeOnly || Bindings[i].bTransmitOnlyOnChange;
+
+		// Rate-limit: apply interval check before reading any property values.
+		// For change-only, this caps the max send rate to avoid flooding.
+		FLiveOSCTransmitBinding& FirstB = Bindings[Pair.Value[0]];
+		FirstB.TimeSinceLastSend += DeltaTime;
+		const float BundleInterval = FMath::Max(FirstB.TransmitIntervalSeconds, 0.f);
+		if (bBundleChangeOnly)
+		{
+			if (BundleInterval > 0.f && FirstB.TimeSinceLastSend < BundleInterval) continue;
+			FirstB.TimeSinceLastSend = 0.f;
+		}
+		else
+		{
+			if (FirstB.TimeSinceLastSend < BundleInterval) continue;
+			FirstB.TimeSinceLastSend = 0.f;
+		}
+
+		// Read property values
 		TArray<float> Values;
 		TArray<FString> Addresses;
-		bool bBundleChangeOnly = false;
 		bool bAnyMissing = false;
 		for (int32 i : Pair.Value)
 		{
 			const FLiveOSCTransmitBinding& B = Bindings[i];
 			const float Raw = ReadPropertyValue(B, i);
-			if (FMath::IsNaN(Raw)) { bAnyMissing = true; break; }  // Actor not found (Bug 2 fix)
+			if (FMath::IsNaN(Raw)) { bAnyMissing = true; break; }
 			Values.Add(B.OutRangeMap.Apply(Raw));
 			Addresses.Add(B.GetResolvedAddress());
-			bBundleChangeOnly = bBundleChangeOnly || B.bTransmitOnlyOnChange;  // Bug 3 fix: any binding can request change-only
 		}
 		if (bAnyMissing) continue;
 
 		if (bBundleChangeOnly)
 		{
 			TArray<float>* LastVals = LastBundleValues.Find(Pair.Key);
-			bool bChanged = true;
 			if (LastVals && LastVals->Num() == Values.Num())
 			{
-				bChanged = false;
+				bool bChanged = false;
 				for (int32 j = 0; j < Values.Num(); ++j)
 				{
 					if (!FMath::IsNearlyEqual((*LastVals)[j], Values[j], ChangeEpsilon))
@@ -175,17 +200,8 @@ void ULiveOSCTransmitter::ProcessFrame(float DeltaTime)
 						break;
 					}
 				}
+				if (!bChanged) continue;
 			}
-			if (!bChanged) continue;
-		}
-		else
-		{
-			int32 FirstIdx = Pair.Value[0];
-			FLiveOSCTransmitBinding& FirstB = Bindings[FirstIdx];
-			FirstB.TimeSinceLastSend += DeltaTime;
-			const float Interval = FMath::Max(FirstB.TransmitIntervalSeconds, 0.f);
-			if (FirstB.TimeSinceLastSend < Interval) continue;
-			FirstB.TimeSinceLastSend = 0.f;
 		}
 
 		LastBundleValues.Add(Pair.Key, Values);
