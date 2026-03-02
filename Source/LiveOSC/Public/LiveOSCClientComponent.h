@@ -1,4 +1,4 @@
-// Copyright (c) 2025 USITT Sound Commission. Licensed under the MIT License.
+// Copyright (c) 2026 SpatialFabric Contributors. Licensed under the MIT License.
 
 #pragma once
 
@@ -50,6 +50,10 @@ public:
 	/** Send a single-float OSC message to Address. No-op if not connected. */
 	UFUNCTION(BlueprintCallable, Category = "LiveOSC|Client")
 	void SendFloat(const FString& Address, float Value);
+
+	/** Send a single int32 OSC message to Address (OSC type tag 'i'). No-op if not connected. */
+	UFUNCTION(BlueprintCallable, Category = "LiveOSC|Client")
+	void SendInt(const FString& Address, int32 Value);
 
 	/** Send a linear color as four floats (R, G, B, A) on Address. No-op if not connected. */
 	UFUNCTION(BlueprintCallable, Category = "LiveOSC|Client")

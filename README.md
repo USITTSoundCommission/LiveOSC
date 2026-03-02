@@ -5,9 +5,13 @@ OSC address with customizable addresses, range mapping, interval-based or
 on-change transmission, and multi-message bundling — without writing a line
 of Blueprint or C++.
 
-Developed for the USITT Sound Commission as a tool for theatre designers who
-need to send and receive OSC messages to/from lighting consoles, audio systems,
-and other show-control devices.
+An open-source tool for theatre designers who need to send and receive OSC
+messages to/from lighting consoles, audio systems, and other show-control
+devices.
+
+> **See also:** [SpatialFabric](../SpatialFabric/) — a multi-protocol spatial
+> audio overlay built on top of LiveOSC, supporting ADM-OSC, d&b DS100,
+> RTTrPM, QLab, and more.
 
 ---
 
@@ -15,7 +19,7 @@ and other show-control devices.
 
 | Requirement | Version |
 |-------------|---------|
-| Unreal Engine | 5.4 or newer |
+| Unreal Engine | 5.4 or newer (developed on 5.7) |
 | Visual Studio | 2022 (Windows) |
 | UE Plugin | **OSC** (built-in, must be enabled in your project) |
 
@@ -255,4 +259,14 @@ LiveOSCEditor (editor-only):
 
 MIT License — see [LICENSE](LICENSE) for full text.
 
-Copyright (c) 2025 USITT Sound Commission.
+Copyright (c) 2026 SpatialFabric Contributors.
+
+---
+
+## Related Plugins
+
+- [SpatialFabric](../SpatialFabric/) — Multi-protocol spatial audio overlay
+  that reuses LiveOSC's `ULiveOSCServerComponent` and
+  `ULiveOSCClientComponent` for all network I/O. Adds Stage Volume
+  normalization, coordinate transforms, and protocol adapters for ADM-OSC,
+  d&b DS100, RTTrPM, QLab, SpaceMap Go, and TiMax.

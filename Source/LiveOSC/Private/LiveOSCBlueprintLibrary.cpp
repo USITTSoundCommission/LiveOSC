@@ -1,4 +1,4 @@
-// Copyright (c) 2025 USITT Sound Commission. Licensed under the MIT License.
+// Copyright (c) 2026 SpatialFabric Contributors. Licensed under the MIT License.
 
 #include "LiveOSCBlueprintLibrary.h"
 #include "LiveOSCManagerActor.h"

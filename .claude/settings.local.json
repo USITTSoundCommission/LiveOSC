@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(\"C:/Program Files/Epic Games/UE_5.7/Engine/Build/BatchFiles/Build.bat\" USITT_OSC_DemoEditor Win64 Development \"C:/dev/USITT_OSC_Demo/USITT_OSC_Demo.uproject\" -waitmutex)",
+      "Bash(\"C:\\\\Program Files\\\\Epic Games\\\\UE_5.7\\\\Engine\\\\Build\\\\BatchFiles\\\\Build.bat\" USITT_OSC_DemoEditor Win64 Development \"C:\\\\dev\\\\USITT_OSC_Demo\\\\USITT_OSC_Demo.uproject\" -WaitMutex)",
+      "Bash(\"/c/Program Files/Epic Games/UE_5.7/Engine/Build/BatchFiles/Build.bat\" LiveOSCEditor Win64 Development \"c:/dev/USITT_OSC_Demo/USITT_OSC_Demo.uproject\" -NoHotReload)",
+      "Bash(\"/c/Program Files/Epic Games/UE_5.7/Engine/Build/BatchFiles/Build.bat\" USITT_OSC_DemoEditor Win64 Development \"c:/dev/USITT_OSC_Demo/USITT_OSC_Demo.uproject\" -NoHotReload)",
+      "Bash(\"c:/dev/USITT_OSC_Demo/Plugins/LiveOSC/.gitignore\":*)",
+      "Bash(\"C:/Program Files/Epic Games/UE_5.5/Engine/Build/BatchFiles/Build.bat\" USITT_OSCDemoEditor Win64 Development \"c:/dev/USITT_OSC_Demo/USITT_OSCDemo.uproject\" -waitmutex)",
+      "Bash(\"/c/Program Files/Epic Games/UE_5.7/Engine/Build/BatchFiles/Build.bat\" USITT_OSCDemoEditor Win64 Development \"c:/dev/USITT_OSC_Demo/USITT_OSCDemo.uproject\" -waitmutex)",
+      "Bash(ls \"c:/dev/USITT_OSC_Demo/\"*.uproject)",
+      "Bash(\"/c/Program Files/Epic Games/UE_5.7/Engine/Build/BatchFiles/Build.bat\" USITT_OSC_DemoEditor Win64 Development \"C:\\\\dev\\\\USITT_OSC_Demo\\\\USITT_OSC_Demo.uproject\" -waitmutex)",
+      "Bash(find /c/dev/USITT_OSC_Demo/Plugins/LiveOSC/Source -type f \\\\\\( -name \"*.h\" -o -name \"*.cpp\" \\\\\\) -exec wc -l {} +)",
+      "Bash(xargs sed -i 's|// Copyright \\(c\\) LiveOSC Contributors. All Rights Reserved.|// Copyright \\(c\\) 2026 SpatialFabric Contributors. Licensed under the MIT License.|g')"
+    ]
+  }
+}

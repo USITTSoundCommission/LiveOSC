@@ -1,4 +1,4 @@
-// Copyright (c) 2025 USITT Sound Commission. Licensed under the MIT License.
+// Copyright (c) 2026 SpatialFabric Contributors. Licensed under the MIT License.
 
 #include "LiveOSCClientComponent.h"
 #include "OSCManager.h"
@@ -71,6 +71,16 @@ void ULiveOSCClientComponent::SendFloat(const FString& Address, float Value)
 	FOSCMessage Message;
 	Message.SetAddress(UOSCManager::ConvertStringToOSCAddress(Address));
 	UOSCManager::AddFloat(Message, Value);
+	OSCClient->SendOSCMessage(Message);
+}
+
+void ULiveOSCClientComponent::SendInt(const FString& Address, int32 Value)
+{
+	if (!OSCClient || !OSCClient->IsActive()) { return; }
+
+	FOSCMessage Message;
+	Message.SetAddress(UOSCManager::ConvertStringToOSCAddress(Address));
+	UOSCManager::AddInt32(Message, Value);
 	OSCClient->SendOSCMessage(Message);
 }
 
